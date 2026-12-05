@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On se fait un repas ?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
+<style>
+  :root {
+    --bg: #faf7f2;
+    --card: #ffffff;
+    --ink: #2b2620;
+    --muted: #8a8076;
+    --line: #ece5da;
+    --accent: #d9622b;
+    --accent-soft: #fbe6da;
+    --good: #2f9e6b;
+    --radius: 14px;
+    --c-Dorian: #d9622b;
+    --c-Romain: #3b7dd8;
+    --c-Alexis: #2f9e6b;
+    --c-Léa: #b04fc4;
+    --c-Elisa: #d4a017;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  button { font: inherit; cursor: pointer; }
+  input, textarea { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- Écran d'identification ---------- */
+  #login {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .login-box { text-align: center; max-width: 520px; }
+  .login-box h1 { font-size: 2rem; margin: 0 0 6px; }
+  .login-box p { color: var(--muted); margin: 0 0 28px; }
+  .people { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  .person-btn {
+    border: 2px solid var(--line);
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    width: 120px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    transition: transform .1s, border-color .1s;
+  }
+  .person-btn:hover { transform: translateY(-2px); border-color: var(--pc); }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--pc); color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 1.1rem;
+  }
+
+  /* ---------- Application ---------- */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(250,247,242,.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .header-inner h1 { font-size: 1.2rem; margin: 0; flex: 1; }
+  .me { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
+  .me .avatar { width: 30px; height: 30px; font-size: .85rem; }
+  .link-btn { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 0; }
+  .sync { font-size: .8rem; color: var(--muted); }
+  @media (max-width: 520px) {
+    .header-inner { padding: 8px 12px; gap: 8px; }
+    .header-inner h1 { font-size: 1rem; }
+    .me .hello { display: none; }
+  }
+
+  main {
+    max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px;
+    display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px;
+  }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .card .sub { color: var(--muted); font-size: .88rem; margin: 0 0 14px; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Calendrier */
+  .cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .cal-nav .month { flex: 1; font-weight: 600; text-transform: capitalize; font-size: 1.05rem; }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 10px; width: 36px; height: 36px;
+  }
+  .icon-btn:hover { background: var(--bg); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .dow { text-align: center; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; padding-bottom: 2px; }
+  .day {
+    position: relative;
+    min-height: 74px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 5px 6px;
+    background: var(--card);
+    text-align: left;
+    display: flex; flex-direction: column; gap: 4px;
+    transition: box-shadow .1s;
+  }
+  .day:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--accent) inset; }
+  .day:disabled { cursor: default; opacity: .4; }
+  .day.empty { visibility: hidden; }
+  .day .num { font-size: .85rem; font-weight: 600; }
+  .day.today .num { color: var(--accent); }
+  .day.mine-oui { box-shadow: 0 0 0 2px var(--c-me) inset; }
+  .day.mine-peut-etre { box-shadow: 0 0 0 2px var(--c-me) inset; border-style: dashed; }
+  .day.best::after {
+    content: "★"; position: absolute; top: 4px; right: 6px;
+    color: var(--accent); font-size: .85rem;
+  }
+  .day.all::after { content: "🎉"; font-size: .8rem; }
+  .dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
+  .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    font-size: .62rem; font-weight: 700; color: #fff;
+    display: grid; place-items: center;
+    background: var(--pc);
+  }
+  .dot.maybe { background: transparent; color: var(--pc); border: 1.5px dashed var(--pc); }
+  @media (max-width: 520px) {
+    .day { min-height: 58px; padding: 4px; }
+    .dot { width: 13px; height: 13px; font-size: 0; }
+    .grid { gap: 4px; }
+  }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: .82rem; color: var(--muted); align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .dot { width: 14px; height: 14px; font-size: 0; }
+  .swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--line); }
+
+  /* Meilleurs jours */
+  .best-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .best-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; background: var(--bg);
+    border: none; width: 100%; text-align: left; color: inherit;
+  }
+  .best-item:hover { background: var(--accent-soft); }
+  .best-rank { font-weight: 700; color: var(--accent); width: 18px; }
+  .best-date { font-weight: 600; }
+  .best-date::first-letter { text-transform: uppercase; }
+  .best-who { font-size: .82rem; color: var(--muted); }
+  .best-score { margin-left: auto; font-weight: 700; white-space: nowrap; }
+  .empty-msg { color: var(--muted); font-size: .9rem; font-style: italic; }
+
+  /* Détail du jour */
+  .detail-people { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .detail-row { display: flex; align-items: center; gap: 8px; font-size: .92rem; }
+  .detail-row .avatar { width: 24px; height: 24px; font-size: .7rem; }
+  .tag { font-size: .75rem; padding: 2px 8px; border-radius: 99px; margin-left: auto; }
+  .tag.oui { background: #dff3e9; color: var(--good); }
+  .tag.peut-etre { background: #fff3d6; color: #a07400; }
+  .tag.non { background: var(--bg); color: var(--muted); }
+  .my-choice { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card);
+    padding: 6px 12px; border-radius: 99px; font-size: .88rem;
+  }
+  .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* Lieux */
+  form.lieu-form { display: flex; flex-direction: column; gap: 8px; }
+  form.lieu-form input, form.lieu-form textarea {
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--bg);
+    width: 100%;
+  }
+  form.lieu-form textarea { resize: vertical; min-height: 54px; }
+  .primary {
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 10px; padding: 10px 14px; font-weight: 600;
+  }
+  .primary:hover { filter: brightness(1.05); }
+  .primary:disabled { opacity: .6; }
+  .lieux { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .lieu {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+    display: flex; gap: 12px;
+  }
+  .lieu.top { border-color: var(--accent); background: #fffaf6; }
+  .lieu-body { flex: 1; min-width: 0; }
+  .lieu-nom { font-weight: 600; word-break: break-word; }
+  .lieu-meta { font-size: .82rem; color: var(--muted); word-break: break-word; }
+  .lieu-meta a { color: var(--accent); }
+  .lieu-com { font-size: .9rem; margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  .lieu-voters { display: flex; gap: 3px; margin-top: 6px; }
+  .lieu-voters .dot { width: 20px; height: 20px; }
+  .vote-btn {
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 10px; min-width: 56px; padding: 6px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    align-self: flex-start;
+  }
+  .vote-btn.voted { background: var(--accent-soft); border-color: var(--accent); }
+  .vote-btn .n { font-weight: 700; }
+  .del-btn { background: none; border: none; color: var(--muted); font-size: .8rem; padding: 0; margin-top: 6px; text-decoration: underline; }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: .9rem; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  }
+</style>
+</head>
+<body>
+
+<!-- Identification -->
+<section id="login" class="hidden">
+  <div class="login-box">
+    <h1>🍽️ On se fait un repas ?</h1>
+    <p>Qui es-tu ?</p>
+    <div class="people" id="people"></div>
+  </div>
+</section>
+
+<!-- Application -->
+<div id="app" class="hidden">
+  <header>
+    <div class="header-inner">
+      <h1>🍽️ On se fait un repas ?</h1>
+      <span class="sync" id="sync">Connexion…</span>
+      <div class="me">
+        <span class="avatar" id="me-avatar"></span>
+        <span><span class="hello">Salut </span><strong id="me-name"></strong></span>
+        <button class="link-btn" id="logout">changer</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="stack">
+      <section class="card">
+        <h2>📅 Mes disponibilités</h2>
+        <p class="sub">Clique sur un jour pour dire que tu es dispo. Re-clique pour « peut-être », puis une 3ᵉ fois pour retirer.</p>
+        <div class="cal-nav">
+          <button class="icon-btn" id="prev" aria-label="Mois précédent">‹</button>
+          <div class="month" id="month-label"></div>
+          <button class="icon-btn" id="next" aria-label="Mois suivant">›</button>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>⭐ Meilleurs jours</h2>
+        <p class="sub">Les dates où le plus de monde est dispo.</p>
+        <ul class="best-list" id="best"></ul>
+      </section>
+
+      <section class="card" id="detail-card">
+        <h2 id="detail-title">Détail d'un jour</h2>
+        <p class="sub" id="detail-sub">Survole ou touche un jour pour voir qui est dispo.</p>
+        <div class="detail-people" id="detail-people"></div>
+        <div class="my-choice hidden" id="my-choice"></div>
+      </section>
+
+      <section class="card">
+        <h2>📍 Où on mange ?</h2>
+        <p class="sub">Propose un lieu, vote pour ceux qui te tentent.</p>
+        <form class="lieu-form" id="lieu-form">
+          <input name="nom" placeholder="Nom du resto / lieu *" maxlength="120" required>
+          <input name="adresse" placeholder="Adresse ou quartier" maxlength="200">
+          <input name="lien" placeholder="Lien (Google Maps, site, menu…)" maxlength="500">
+          <textarea name="commentaire" placeholder="Pourquoi ce lieu ? Prix, ambiance…" maxlength="500"></textarea>
+          <button class="primary" type="submit">Proposer ce lieu</button>
+        </form>
+        <ul class="lieux" id="lieux"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// Clé publique (publishable) : faite pour être exposée côté navigateur.
+const SUPABASE_URL = "https://wyrcwhwtsnbjzvyarisq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RxxUkea0zALc0B8IKPDTvw_2mg_Ve6N";
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PEOPLE = ["Dorian", "Romain", "Alexis", "Léa", "Elisa"];
+const STORAGE_KEY = "repas.moi";
+
+const state = {
+  me: localStorage.getItem(STORAGE_KEY),
+  month: startOfMonth(new Date()),
+  dispos: new Map(),   // "YYYY-MM-DD" -> Map(personne -> statut)
+  lieux: [],
+  votes: [],           // {lieu_id, personne}
+  focusDay: null,
+};
+
+// ---------- Utilitaires ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const color = (p) => `var(--c-${p})`;
+const initial = (p) => p[0];
+function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+function iso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function parseIso(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+const todayIso = () => iso(new Date());
+const fmtLong = (s) => parseIso(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+function scoreOf(day) {
+  const m = state.dispos.get(day);
+  if (!m) return { oui: 0, peut: 0, score: 0 };
+  let oui = 0, peut = 0;
+  for (const s of m.values()) s === "oui" ? oui++ : peut++;
+  return { oui, peut, score: oui + peut * 0.5 };
+}
+function safeUrl(u) {
+  if (!u) return null;
+  const v = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+  try { const url = new URL(v); return /^https?:$/.test(url.protocol) ? url.href : null; } catch { return null; }
+}
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
+}
+function setSync(text) { $("sync").textContent = text; }
+
+// ---------- Identification ----------
+function renderLogin() {
+  $("people").innerHTML = PEOPLE.map((p) => `
+    <button class="person-btn" data-p="${esc(p)}" style="--pc:${color(p)}">
+      <span class="avatar">${esc(initial(p))}</span>
+      <span>${esc(p)}</span>
+    </button>`).join("");
+  $("people").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => login(b.dataset.p)));
+}
+function login(p) {
+  state.me = p;
+  localStorage.setItem(STORAGE_KEY, p);
+  showApp();
+}
+function logout() {
+  localStorage.removeItem(STORAGE_KEY);
+  $("toast").classList.add("hidden");
+  state.me = null;
+  $("app").classList.add("hidden");
+  $("login").classList.remove("hidden");
+}
+function showApp() {
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("me-name").textContent = state.me;
+  $("me-avatar").textContent = initial(state.me);
+  $("me-avatar").style.setProperty("--pc", color(state.me));
+  document.documentElement.style.setProperty("--c-me", color(state.me));
+  renderAll();
+}
+
+// ---------- Données ----------
+async function loadAll() {
+  setSync("Synchronisation…");
+  const [d, l, v] = await Promise.all([
+    db.from("repas_dispos").select("personne, jour, statut"),
+    db.from("repas_lieux").select("*").order("created_at"),
+    db.from("repas_votes").select("lieu_id, personne"),
+  ]);
+  const err = d.error || l.error || v.error;
+  if (err) { setSync("⚠️ Hors ligne"); console.error(err); return; }
+  state.dispos = new Map();
+  for (const r of d.data) {
+    if (!state.dispos.has(r.jour)) state.dispos.set(r.jour, new Map());
+    state.dispos.get(r.jour).set(r.personne, r.statut);
+  }
+  state.lieux = l.data;
+  state.votes = v.data;
+  setSync("✓ À jour");
+  renderAll();
+}
+
+let reloadTimer;
+function scheduleReload() { clearTimeout(reloadTimer); reloadTimer = setTimeout(loadAll, 250); }
+
+function subscribe() {
+  db.channel("repas")
+    .on("postgres_changes", { event: "*", schema: "public", table: "repas_dispos" }, scheduleReload)
+    .on("postgres_changes", { event: "*", schema: "public", table: "repas_lieux" }, scheduleReload)
+    .on("postgres_changes", { event: "*", schema: "public", table: "repas_votes" }, scheduleReload)
+    .subscribe();
+  // Filet de sécurité si le temps réel décroche.
+  setInterval(loadAll, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAll(); });
+}
+
+async function setMyStatus(day, statut) {
+  const me = state.me;
+  // Mise à jour optimiste
+  if (!state.dispos.has(day)) state.dispos.set(day, new Map());
+  const prev = state.dispos.get(day).get(me);
+  if (statut) state.dispos.get(day).set(me, statut); else state.dispos.get(day).delete(me);
+  renderAll();
+
+  const { error } = statut
+    ? await db.from("repas_dispos").upsert({ personne: me, jour: day, statut, updated_at: new Date().toISOString() })
+    : await db.from("repas_dispos").delete().eq("personne", me).eq("jour", day);
+  if (error) {
+    if (prev) state.dispos.get(day).set(me, prev); else state.dispos.get(day).delete(me);
+    renderAll();
+    toast("Oups, pas enregistré. Réessaie.");
+    console.error(error);
+  }
+}
+
+function cycleDay(day) {
+  const cur = state.dispos.get(day)?.get(state.me);
+  const next = cur === undefined ? "oui" : cur === "oui" ? "peut-etre" : null;
+  state.focusDay = day;
+  setMyStatus(day, next);
+}
+
+// ---------- Rendu ----------
+function renderAll() {
+  if (!state.me) return;
+  renderCalendar();
+  renderBest();
+  renderDetail();
+  renderLieux();
+}
+
+function bestDays() {
+  const today = todayIso();
+  return [...state.dispos.keys()]
+    .filter((d) => d >= today)
+    .map((d) => ({ day: d, ...scoreOf(d) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.oui - a.oui || a.day.localeCompare(b.day));
+}
+
+function renderCalendar() {
+  const m = state.month;
+  $("month-label").textContent = m.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const minMonth = startOfMonth(new Date());
+  $("prev").disabled = m <= minMonth;
+
+  const best = bestDays();
+  const topScore = best[0]?.score ?? 0;
+  const today = todayIso();
+
+  const dows = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  let html = dows.map((d) => `<div class="dow">${d}</div>`).join("");
+  const offset = (m.getDay() + 6) % 7; // lundi = 0
+  for (let i = 0; i < offset; i++) html += `<div class="day empty"></div>`;
+  const daysInMonth = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+
+  for (let n = 1; n <= daysInMonth; n++) {
+    const day = iso(new Date(m.getFullYear(), m.getMonth(), n));
+    const people = state.dispos.get(day) ?? new Map();
+    const { score, oui } = scoreOf(day);
+    const past = day < today;
+    const mine = people.get(state.me);
+    // Intensité de fond proportionnelle au nombre de dispos
+    const ratio = score / PEOPLE.length;
+    const bg = score > 0 ? `background: rgba(47,158,107,${(0.08 + ratio * 0.5).toFixed(2)});` : "";
+    const cls = ["day"];
+    if (day === today) cls.push("today");
+    if (mine) cls.push(`mine-${mine}`);
+    if (!past && score > 0 && score === topScore) cls.push("best");
+    if (oui === PEOPLE.length) cls.push("all");
+    const dots = PEOPLE.filter((p) => people.has(p)).map((p) =>
+      `<span class="dot ${people.get(p) === "peut-etre" ? "maybe" : ""}" style="--pc:${color(p)}" title="${esc(p)}${people.get(p) === "peut-etre" ? " (peut-être)" : ""}">${esc(initial(p))}</span>`
+    ).join("");
+    html += `<button class="${cls.join(" ")}" data-day="${day}" ${past ? "disabled" : ""} style="${bg}">
+      <span class="num">${n}</span><span class="dots">${dots}</span></button>`;
+  }
+  $("grid").innerHTML = html;
+  $("grid").querySelectorAll("button.day:not(:disabled)").forEach((b) => {
+    b.addEventListener("click", () => cycleDay(b.dataset.day));
+    b.addEventListener("mouseenter", () => { state.focusDay = b.dataset.day; renderDetail(); });
+  });
+
+  $("legend").innerHTML =
+    PEOPLE.map((p) => `<span><span class="dot" style="--pc:${color(p)}"></span>${esc(p)}</span>`).join("") +
+    `<span><span class="dot maybe" style="--pc:var(--muted)"></span>peut-être</span>` +
+    `<span>★ meilleur jour</span>`;
+}
+
+function renderBest() {
+  const best = bestDays().slice(0, 5);
+  if (!best.length) {
+    $("best").innerHTML = `<li class="empty-msg">Personne n'a encore mis de dispo. Lance-toi !</li>`;
+    return;
+  }
+  $("best").innerHTML = best.map((b, i) => {
+    const people = state.dispos.get(b.day);
+    const who = PEOPLE.filter((p) => people.has(p)).map((p) => p + (people.get(p) === "peut-etre" ? " (?)" : "")).join(", ");
+    const missing = PEOPLE.filter((p) => !people.has(p));
+    return `<li><button class="best-item" data-day="${b.day}">
+      <span class="best-rank">${i + 1}</span>
+      <span>
+        <div class="best-date">${esc(fmtLong(b.day))}</div>
+        <div class="best-who">${esc(who)}${missing.length ? ` · manque ${esc(missing.join(", "))}` : " · tout le monde ! 🎉"}</div>
+      </span>
+      <span class="best-score">${b.oui}${b.peut ? `+${b.peut}?` : ""}/${PEOPLE.length}</span>
+    </button></li>`;
+  }).join("");
+  $("best").querySelectorAll(".best-item").forEach((b) => b.addEventListener("click", () => {
+    const d = parseIso(b.dataset.day);
+    state.month = startOfMonth(d);
+    state.focusDay = b.dataset.day;
+    renderAll();
+    $("detail-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }));
+}
+
+function renderDetail() {
+  const day = state.focusDay;
+  if (!day) return;
+  const people = state.dispos.get(day) ?? new Map();
+  const { oui, peut } = scoreOf(day);
+  $("detail-title").textContent = fmtLong(day).replace(/^./, (c) => c.toUpperCase());
+  $("detail-sub").textContent = `${oui} dispo${oui > 1 ? "s" : ""}${peut ? `, ${peut} peut-être` : ""} sur ${PEOPLE.length}`;
+  $("detail-people").innerHTML = PEOPLE.map((p) => {
+    const s = people.get(p) ?? "non";
+    const label = { oui: "dispo", "peut-etre": "peut-être", non: "pas renseigné" }[s];
+    return `<div class="detail-row"><span class="avatar" style="--pc:${color(p)}">${esc(initial(p))}</span>${esc(p)}<span class="tag ${s}">${label}</span></div>`;
+  }).join("");
+
+  const mine = people.get(state.me) ?? null;
+  const past = day < todayIso();
+  const choice = $("my-choice");
+  choice.classList.toggle("hidden", past);
+  choice.innerHTML = [["oui", "✅ Dispo"], ["peut-etre", "🤔 Peut-être"], [null, "❌ Pas dispo"]]
+    .map(([v, l]) => `<button class="chip ${mine === v ? "active" : ""}" data-v="${v ?? ""}">${l}</button>`).join("");
+  choice.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => setMyStatus(day, c.dataset.v || null)));
+}
+
+function renderLieux() {
+  const count = (id) => state.votes.filter((v) => v.lieu_id === id).length;
+  const sorted = [...state.lieux].sort((a, b) => count(b.id) - count(a.id) || a.created_at.localeCompare(b.created_at));
+  const top = sorted.length && count(sorted[0].id) > 0 ? count(sorted[0].id) : -1;
+  if (!sorted.length) {
+    $("lieux").innerHTML = `<li class="empty-msg">Aucune proposition pour l'instant.</li>`;
+    return;
+  }
+  $("lieux").innerHTML = sorted.map((l) => {
+    const voters = state.votes.filter((v) => v.lieu_id === l.id).map((v) => v.personne);
+    const voted = voters.includes(state.me);
+    const url = safeUrl(l.lien);
+    const meta = [
+      l.adresse ? esc(l.adresse) : null,
+      url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">voir le lien ↗</a>` : null,
+      `proposé par ${esc(l.propose_par)}`,
+    ].filter(Boolean).join(" · ");
+    return `<li class="lieu ${count(l.id) === top ? "top" : ""}">
+      <button class="vote-btn ${voted ? "voted" : ""}" data-id="${l.id}" title="${voted ? "Retirer mon vote" : "Voter"}">
+        <span>${voted ? "❤️" : "🤍"}</span><span class="n">${voters.length}</span>
+      </button>
+      <div class="lieu-body">
+        <div class="lieu-nom">${count(l.id) === top ? "🏆 " : ""}${esc(l.nom)}</div>
+        <div class="lieu-meta">${meta}</div>
+        ${l.commentaire ? `<div class="lieu-com">${esc(l.commentaire)}</div>` : ""}
+        ${voters.length ? `<div class="lieu-voters">${PEOPLE.filter((p) => voters.includes(p)).map((p) => `<span class="dot" style="--pc:${color(p)}" title="${esc(p)}">${esc(initial(p))}</span>`).join("")}</div>` : ""}
+        ${l.propose_par === state.me ? `<button class="del-btn" data-del="${l.id}">supprimer ma proposition</button>` : ""}
+      </div>
+    </li>`;
+  }).join("");
+  $("lieux").querySelectorAll(".vote-btn").forEach((b) => b.addEventListener("click", () => toggleVote(b.dataset.id)));
+  $("lieux").querySelectorAll(".del-btn").forEach((b) => b.addEventListener("click", () => deleteLieu(b.dataset.del)));
+}
+
+// ---------- Lieux : actions ----------
+async function toggleVote(id) {
+  const me = state.me;
+  const has = state.votes.some((v) => v.lieu_id === id && v.personne === me);
+  const before = state.votes;
+  state.votes = has ? state.votes.filter((v) => !(v.lieu_id === id && v.personne === me)) : [...state.votes, { lieu_id: id, personne: me }];
+  renderLieux();
+  const { error } = has
+    ? await db.from("repas_votes").delete().eq("lieu_id", id).eq("personne", me)
+    : await db.from("repas_votes").insert({ lieu_id: id, personne: me });
+  if (error) { state.votes = before; renderLieux(); toast("Vote non enregistré."); console.error(error); }
+}
+
+async function deleteLieu(id) {
+  if (!confirm("Supprimer cette proposition ?")) return;
+  const { error } = await db.from("repas_lieux").delete().eq("id", id).eq("propose_par", state.me);
+  if (error) { toast("Suppression impossible."); console.error(error); return; }
+  loadAll();
+}
+
+$("lieu-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const data = Object.fromEntries(new FormData(f));
+  const nom = data.nom.trim();
+  if (!nom) return;
+  const btn = f.querySelector("button");
+  btn.disabled = true;
+  const { data: created, error } = await db.from("repas_lieux").insert({
+    nom,
+    adresse: data.adresse.trim() || null,
+    lien: data.lien.trim() || null,
+    commentaire: data.commentaire.trim() || null,
+    propose_par: state.me,
+  }).select().single();
+  btn.disabled = false;
+  if (error) { toast("Proposition non enregistrée."); console.error(error); return; }
+  // On vote automatiquement pour sa propre proposition.
+  await db.from("repas_votes").insert({ lieu_id: created.id, personne: state.me });
+  f.reset();
+  toast(`« ${nom} » proposé !`);
+  loadAll();
+});
+
+// ---------- Navigation ----------
+$("prev").addEventListener("click", () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); renderCalendar(); });
+$("next").addEventListener("click", () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); renderCalendar(); });
+$("logout").addEventListener("click", logout);
+
+// ---------- Démarrage ----------
+renderLogin();
+if (state.me && PEOPLE.includes(state.me)) showApp(); else $("login").classList.remove("hidden");
+loadAll();
+subscribe();
+</script>
+</body>
+</html>
